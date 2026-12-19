@@ -5,7 +5,7 @@ import type { Review } from './report.js';
 export type GitFile = 'modules' | 'config' | 'attributes' | 'hook';
 
 const executable =
-  /^(?:core\.(?:fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)|filter\..+\.(?:clean|smudge|process)|diff\..+\.textconv|diff\.external|credential(?:\..+)?\.helper)$/;
+  /^(?:core\.(?:fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy|alternaterefscommand)|filter\..+\.(?:clean|smudge|process)|diff\..+\.(?:textconv|command)|diff\.external|credential(?:\..+)?\.helper|gpg(?:\..+)?\.program|sequence\.editor|merge\..+\.driver|remote\..+\.(?:uploadpack|receivepack))$/;
 
 function* logicalLines(text: string) {
   let buffer = '',

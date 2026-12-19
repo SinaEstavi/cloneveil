@@ -92,15 +92,16 @@ HIGH note.txt:1:13 CV-UNI-TAG-SMUGGLE · Hidden tag characters · U+E0048 × 2 �
 
 | Surface | Paths and signals |
 | --- | --- |
-| Claude Code | `.claude/settings.json` and `settings.local.json`. Hooks, key helpers, status lines, approvals, environment overrides, permissions and plugins. |
+| Claude Code | `.claude/settings.json` and `settings.local.json`. Hooks, API key, AWS and OpenTelemetry helpers, status lines, approvals, environment overrides, permissions and plugins. |
 | MCP | `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`, `.codex/config.toml`. Shell syntax, runners, host variables and endpoints. Only HTTPS on loopback is exempt from the endpoint rule. |
 | VS Code | `.vscode/tasks.json` folder-open tasks and `.vscode/settings.json` executable paths or terminal environments. |
 | Dev containers | `.devcontainer/devcontainer.json`, named variants and `.devcontainer.json`. Host initialisation is high. Container lifecycle commands are medium. |
-| Git and links | Config, includes, non-sample hooks, submodules, attributes and symlink escapes. Bare roots are recognised by a `.git` suffix or `HEAD` alongside `config`, `objects` or `refs`. |
-| Instructions | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md`, `.cursorrules`, `.cursor/rules/**` and `.github/copilot-instructions.md`. Unicode, broad skill tools and download-to-shell examples. |
+| Git and links | `config`, `config.worktree`, includes, non-sample hooks, submodules, attributes and symlink escapes. Bare roots are recognised by a `.git` suffix or `HEAD` alongside `config`, `objects` or `refs`. |
+| Instructions | `CLAUDE.md`, `CLAUDE.local.md`, `.claude/commands/**/*.md`, `.claude/agents/**/*.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md`, `.cursorrules`, `.cursor/rules/**` and `.github/copilot-instructions.md`. Unicode, broad skill tools and download-to-shell examples. |
 
-Paths are matched recursively. Other regular files count towards the file budget,
-but their contents are skipped. Use `text` for arbitrary UTF-8. The
+Paths are matched recursively. `@path` imports inside `CLAUDE.md` are not followed automatically.
+Other regular files count towards the file budget. Their contents are skipped
+unless a matching symlink points to them. Use `text` for arbitrary UTF-8. The
 [rule inventory](docs/public-facts-sheet.md) links to primary references.
 Run `cloneveil explain CV-DEVCONTAINER-HOST-CMD` for a review prompt.
 
@@ -156,9 +157,14 @@ Uploading is a separate action. See [agents.json](agents.json) and [SKILL.md](SK
   Maximum overrides are 100,000 and 16 MiB. Direct text inputs are bounded to
   16 MiB each. Traversal stops below depth 32, JSON depth is capped at 64, and
   additional limits bound inventory, tokens, lines, findings and total bytes.
-- Symlinks are inspected lexically with `lstat` and `readlink`. Link contents,
-  Git includes and external worktree pointers are never loaded through those
-  references. Use a fixed snapshot. Concurrent replacement of parent directories,
+- Symlinks are resolved against the scan inventory using `lstat` and `readlink`.
+  For linked files and directories, the scanner applies the link path's rules
+  to inventoried regular files, opening them only by their original paths.
+  It checks both slash styles and considers case and NFC variants on lookup misses.
+  Missing or incomplete candidate targets produce high `CV-LIMIT`. Link cycles
+  and expansion limits also trigger high `CV-SYMLINK-ESCAPE` because containment
+  could not be established. Git includes and external worktree pointers are never
+  followed. Use a fixed snapshot. Concurrent replacement of parent directories,
   mount points and hard-link provenance are outside this model.
 - JSONC supports comments and trailing commas. Duplicate keys fail closed.
   Codex TOML supports ordinary tables, dotted keys, single-line strings, booleans,

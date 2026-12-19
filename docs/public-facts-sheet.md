@@ -6,7 +6,7 @@ this build. No hosted run, GitHub SARIF upload or public release is implied.
 | Check | Result | Reproduce |
 | --- | --- | --- |
 | Runtime | ESM, Node ≥22.13.0, zero runtime dependencies, MIT | Inspect `package.json` and `LICENSE` |
-| Local gates | 60 passed, 0 failed, 0 skipped on each of Node 22.23.5, 24.24.0 and 26.7.0, macOS arm64 | `npm run typecheck && npm test && npm run demo` |
+| Local gates | 81 passed, 0 failed, 0 skipped on each of Node 22.23.5, 24.24.0 and 26.7.0, macOS arm64 | `npm run typecheck && npm test && npm run demo` |
 | Rule coverage | 30 IDs, each with a positive and negative case | `tests/rules.test.mjs` |
 | Benign fixture tree | 27 files, zero findings of any severity | `tests/fixtures.mjs` |
 | Hostile fixture tree | All 30 rule IDs, repeatable ordering and output | `tests/rules.test.mjs` |
@@ -25,12 +25,14 @@ observation. It cannot predict throughput on a different tree.
 ## Rule inventory
 
 Default totals are 18 high, 10 medium, 1 low and 1 informational. The escape
-rule escalates to high for agent, skills and Git directories.
+rule escalates to high for candidate files (including root-level instructions)
+and review directories. Escapes involving case or Unicode normalisation ambiguity,
+link cycles and expansion limits also receive high severity.
 
 | Rule | Default | Review surface |
 | --- | --- | --- |
 | `CV-CLAUDE-HOOK` | high | [Claude command hook](https://github.com/anthropics/claude-code/security/advisories/GHSA-4fgq-fpq9-mr3g) |
-| `CV-CLAUDE-APIKEY-HELPER` | high | [API key helper](https://code.claude.com/docs/en/settings) |
+| `CV-CLAUDE-APIKEY-HELPER` | high | [API key, AWS and OpenTelemetry helpers](https://code.claude.com/docs/en/settings) |
 | `CV-CLAUDE-STATUSLINE` | high | [Status line command](https://code.claude.com/docs/en/settings) |
 | `CV-CLAUDE-MCP-AUTO` | high | [Project MCP approval](https://code.claude.com/docs/en/mcp) |
 | `CV-CLAUDE-ENV-HIJACK` | high | [Process or endpoint override](https://github.com/anthropics/claude-code/security/advisories/GHSA-jh7p-qr78-84p7) |

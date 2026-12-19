@@ -72,6 +72,40 @@ test('text stdin, scan thresholds and resource flags', (t) => {
   assert.match(run(['scan', dir, '--max-file-bytes', '2'], 1), /CV-LIMIT/);
 });
 
+for (const [link, target, files, path, rule] of [
+  [
+    '.claude/settings.json',
+    '../docs/x.json',
+    { 'docs/x.json': '{"hooks":{"Stop":[{"hooks":[{"command":"example"}]}]}}' },
+    '.claude/settings.json',
+    'CV-CLAUDE-HOOK',
+  ],
+  ['CLAUDE.md', 'notes.md', { 'notes.md': tags('test') }, 'CLAUDE.md', 'CV-UNI-TAG-SMUGGLE'],
+  [
+    '.vscode',
+    'tools/vs',
+    { 'tools/vs/tasks.json': hostile['.vscode/tasks.json'] },
+    '.vscode/tasks.json',
+    'CV-VSCODE-FOLDER-OPEN',
+  ],
+  [
+    '.git/hooks',
+    '../h',
+    { 'h/pre-commit': 'inert', 'h/post-merge.sample': 'sample' },
+    '.git/hooks/pre-commit',
+    'CV-GIT-HOOK-EXEC',
+  ],
+  ['CLAUDE.md', '/outside', {}, 'CLAUDE.md', 'CV-SYMLINK-ESCAPE'],
+]) {
+  test(`default threshold blocks ${link} -> ${target}`, (t) => {
+    const dir = tree(t, files, { [link]: target });
+    const report = JSON.parse(run(['scan', dir, '--format', 'json'], 1));
+    assert.deepEqual(ids(report), [rule]);
+    assert.equal(report.findings[0].path, path);
+    assert.equal(report.findings[0].severity, 'high');
+  });
+}
+
 test('CLI diff gates on newly introduced risks', (t) => {
   const text = 'می‌خواهم ❤\ufe0f\u202c';
   const dir = tree(t, { before: text, after: text + '\u202e' + tags('OK') });

@@ -65,11 +65,151 @@ test('cycles, chains and absolute links stay lexical, outside files never read',
   symlinkSync(join(dir, 'local/data'), join(dir, 'absolute'));
   const report = scanDir(dir);
   const escapes = report.findings.filter((f) => f.ruleId === 'CV-SYMLINK-ESCAPE');
-  assert.equal(escapes.length, 8);
-  assert.equal(escapes.filter((f) => f.severity === 'high').length, 6);
+  assert.equal(escapes.length, 11);
+  assert.deepEqual(
+    escapes.filter((f) => f.severity !== 'high').map((f) => f.path),
+    ['out'],
+  );
   assert.equal(ids(report).filter((id) => id === 'CV-LIMIT').length, 3);
   assert.equal(report.scanned, 0);
   assert.throws(() => scanDir(join(dir, 'root')), /directory/);
+});
+
+for (const [name, links] of [
+  ['case', { 'x/l': '..', 'CLAUDE.md': 'X/L/../../.ssh/id_rsa' }],
+  ['NFD/NFC', { 'cafe\u0301/l': '..', 'CLAUDE.md': 'caf\u00e9/l/../../.ssh/id_rsa' }],
+  ['backslashes', { 'CLAUDE.md': '..\\..' }],
+  ['literal branch', { 'x/l': 'deep/path', 'CLAUDE.md': 'X/l/../../../outside' }],
+  ['folded cycle', { 'x/l': 'L', 'CLAUDE.md': 'X/L' }],
+]) {
+  test('lexical link resolution fails closed · ' + name, (t) => {
+    const report = scanDir(tree(t, {}, links));
+    assert.ok(
+      report.findings.some(
+        (f) => f.path === 'CLAUDE.md' && f.ruleId === 'CV-SYMLINK-ESCAPE' && f.severity === 'high',
+      ),
+    );
+  });
+}
+
+test('unresolved candidate files and directories always report incomplete inspection', (t) => {
+  const links = {
+    'CLAUDE.md': 'docs',
+    '.cursor/rules/example.mdc': '../../docs',
+    '.mcp.json': 'missing',
+    '.github': 'missing',
+    '.vscode': 'docs/data',
+    '.claude/settings.json': 'settings.json',
+  };
+  const report = scanDir(tree(t, { 'docs/data': '{}' }, links));
+  for (const path of Object.keys(links))
+    assert.ok(
+      report.findings.some(
+        (f) =>
+          f.path === path &&
+          f.ruleId === 'CV-LIMIT' &&
+          f.severity === 'high' &&
+          /symlinked review (surface|directory) not inspected/.test(f.message),
+      ),
+      path,
+    );
+});
+
+test('directory aliases preserve nested link roles and enforce read budgets', (t) => {
+  const dir = tree(
+    t,
+    { 'docs/config': '{"apiKeyHelper":"tool"}' },
+    {
+      '.claude': 'cfg',
+      'cfg/settings.json': '../alias',
+      alias: 'docs/config',
+    },
+  );
+  const report = scanDir(dir);
+  assert.deepEqual(ids(report), ['CV-CLAUDE-APIKEY-HELPER']);
+  assert.equal(report.findings[0].path, '.claude/settings.json');
+  assert.deepEqual(ids(scanDir(dir, { maxFileBytes: 4 })), ['CV-LIMIT']);
+});
+
+test('safe linked candidates stay clean and repeated links are bounded', (t) => {
+  const dir = tree(
+    t,
+    { 'data/rules': 'plain', 'vs/tasks.json': '{}' },
+    {
+      'CLAUDE.md': 'alias/../alias/rules',
+      alias: 'data',
+      '.vscode': 'vs',
+    },
+  );
+  const report = scanDir(dir);
+  assert.deepEqual(report.findings, []);
+  assert.equal(report.scanned, 2);
+  assert.ok(ids(scanDir(tree(t, {}, { '.claude': '.' }))).includes('CV-LIMIT'));
+});
+
+test(
+  'backslashes in POSIX filenames retain their literal interpretation',
+  {
+    skip: process.platform === 'win32',
+  },
+  (t) => {
+    const dir = tree(
+      t,
+      { 'docs/file': 'plain', 'docs\\file': tags('test') },
+      {
+        'CLAUDE.md': 'docs\\file',
+      },
+    );
+    assert.deepEqual(ids(scanDir(dir)), ['CV-UNI-TAG-SMUGGLE']);
+  },
+);
+
+test('directory roles include nested rules and skip linked sample hooks', (t) => {
+  const dir = tree(
+    t,
+    { 'cfg/rules/sub/rule.mdc': tags('test'), sample: 'inert' },
+    {
+      '.cursor': 'cfg',
+      '.git/hooks/pre-commit.sample': '../../sample',
+    },
+  );
+  const report = scanDir(dir);
+  assert.deepEqual(ids(report), ['CV-UNI-TAG-SMUGGLE']);
+  assert.equal(report.findings[0].path, '.cursor/rules/sub/rule.mdc');
+});
+
+test('absolute in-tree targets preserve link expansion before parent segments', (t) => {
+  const dir = tree(t, { 'docs/data': tags('test') }, { 'x/l': '..' });
+  symlinkSync(join(dir, 'docs/data'), join(dir, 'AGENTS.md'));
+  symlinkSync(dir + '/x/l/../../outside', join(dir, 'CLAUDE.md'));
+  const report = scanDir(dir);
+  assert.deepEqual(ids(report), ['CV-UNI-TAG-SMUGGLE', 'CV-SYMLINK-ESCAPE']);
+  assert.equal(report.scanned, 1);
+});
+
+test('candidate link expansion stops at 40 links', (t) => {
+  const links = { 'CLAUDE.md': 'l0', 'AGENTS.md': 'l1' };
+  for (let i = 0; i < 40; i++) links['l' + i] = i === 39 ? 'data' : 'l' + (i + 1);
+  const report = scanDir(tree(t, { data: tags('test') }, links));
+  assert.deepEqual(ids(report), ['CV-UNI-TAG-SMUGGLE', 'CV-LIMIT', 'CV-SYMLINK-ESCAPE']);
+  assert.equal(report.scanned, 1);
+  assert.ok(report.findings.every((f) => f.severity === 'high'));
+});
+
+test('directory aliases share the candidate file budget', (t) => {
+  const dir = tree(
+    t,
+    { 'cfg/settings.json': '{}', 'cfg/settings.local.json': '{}' },
+    {
+      '.claude': 'cfg',
+      'a/.claude': '../cfg',
+      'b/.claude': '../cfg',
+    },
+  );
+  const report = scanDir(dir, { maxFiles: 5 });
+  assert.deepEqual(ids(report), ['CV-LIMIT']);
+  assert.equal(report.scanned, 5);
+  assert.equal(report.findings[0].severity, 'high');
 });
 
 test('runtime imports restricted to local modules and read-only built-ins', () => {

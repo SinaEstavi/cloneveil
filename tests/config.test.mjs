@@ -147,6 +147,73 @@ test('Claude override names, unconstrained allow and IDE overrides', () => {
   ]);
 });
 
+test('Claude command helpers and dev container lifecycle commands retain their severity', () => {
+  for (const [path, keys, id, severity] of [
+    [
+      '.claude/settings.json',
+      ['awsAuthRefresh', 'awsCredentialExport', 'otelHeadersHelper'],
+      'CV-CLAUDE-APIKEY-HELPER',
+      'high',
+    ],
+    [
+      '.devcontainer/devcontainer.json',
+      ['updateContentCommand', 'postAttachCommand'],
+      'CV-DEVCONTAINER-POST-CMD',
+      'medium',
+    ],
+  ]) {
+    for (const key of keys) {
+      const report = scanText(json({ [key]: 'example' }), path);
+      assert.deepEqual(ids(report), [id]);
+      assert.equal(report.findings[0].severity, severity);
+      assert.deepEqual(ids(scanText(json({ [key]: '' }), path)), []);
+    }
+  }
+});
+
+test('Git execution keys in regular and worktree config', () => {
+  const config = [
+    '[gpg]',
+    'program=x',
+    '[gpg "ssh"]',
+    'program=x',
+    '[sequence]',
+    'editor=x',
+    '[merge "custom"]',
+    'driver=x',
+    '[diff "custom"]',
+    'command=x',
+    '[core]',
+    'alternateRefsCommand=x',
+    '[remote "up.stream"]',
+    'uploadpack=x',
+    'receivepack=x',
+    'url=x',
+  ].join('\n');
+  for (const path of ['.git/config', '.git/config.worktree']) {
+    const report = scanText(config, path);
+    assert.deepEqual(ids(report), Array(8).fill('CV-GIT-CONFIG-EXEC'));
+    assert.deepEqual(
+      report.findings.map((f) => f.line),
+      [2, 4, 6, 8, 10, 12, 14, 15],
+    );
+  }
+});
+
+test('Claude local instructions, commands and agents include nested Markdown only', (t) => {
+  const report = scanDir(
+    tree(t, {
+      'CLAUDE.local.md': '\u202e',
+      '.claude/commands/test.md': '\u202e',
+      '.claude/agents/sub/test.md': '\u202e',
+      '.claude/agents/sub/example.txt': '\u202e',
+      'CLAUDE.md': '@notes.md',
+      'notes.md': '\u202e',
+    }),
+  );
+  assert.deepEqual(ids(report), Array(3).fill('CV-UNI-BIDI-OVERRIDE'));
+});
+
 test('Git INI continuations, quoted subsections and embedded bare configs', (t) => {
   const config = [
     '[CORE]',

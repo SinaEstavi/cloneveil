@@ -70,7 +70,8 @@ export function checkSettings(path: string, text: string, r: Review) {
     visit(root.hooks, (o) => {
       if (active(o.command)) flag('CV-CLAUDE-HOOK', o, 'command');
     });
-    if (active(root.apiKeyHelper)) flag('CV-CLAUDE-APIKEY-HELPER', root, 'apiKeyHelper');
+    for (const key of ['apiKeyHelper', 'awsAuthRefresh', 'awsCredentialExport', 'otelHeadersHelper'])
+      if (active(root[key])) flag('CV-CLAUDE-APIKEY-HELPER', root, key);
     if (object(root.statusLine) && active(root.statusLine.command))
       flag('CV-CLAUDE-STATUSLINE', root.statusLine, 'command');
     for (const key of ['enableAllProjectMcpServers', 'enabledMcpjsonServers'])
@@ -114,7 +115,14 @@ export function checkSettings(path: string, text: string, r: Review) {
     });
   }
   if (path.endsWith('devcontainer.json')) {
-    for (const k of ['initializeCommand', 'postCreateCommand', 'postStartCommand', 'onCreateCommand'])
+    for (const k of [
+      'initializeCommand',
+      'onCreateCommand',
+      'updateContentCommand',
+      'postCreateCommand',
+      'postStartCommand',
+      'postAttachCommand',
+    ])
       if (active(root[k]))
         flag(
           k === 'initializeCommand' ? 'CV-DEVCONTAINER-HOST-CMD' : 'CV-DEVCONTAINER-POST-CMD',
