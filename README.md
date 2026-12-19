@@ -196,3 +196,15 @@ are pinned. Recognised emoji ZWJ sequences use the running Node engine’s Unico
 data, so newer sequences can differ between Node releases.
 [Unicode License v3](docs/UNICODE-LICENSE.txt) applies to Unicode data.
 The code is [MIT licensed](LICENSE).
+
+---
+
+## Companion Lab, Browser Tool & Podcast
+
+![cloneveil architecture blueprint](docs/architecture-blueprint.webp)
+
+- **7-Asset Engineering Hub (deck, video, quiz, flashcards & study guide):** [sinaestavi.com/lab/cloneveil/](https://sinaestavi.com/lab/cloneveil/)
+- **Zero-Backend Browser Tool (offline invisible-Unicode diff, `connect-src 'none'`):** [sinaestavi.com/lab/tools/unicode-diff/](https://sinaestavi.com/lab/tools/unicode-diff/)
+- **Podcast Deep Dive:** [English Episode #5](https://sinaestavi.com/podcast/pre-flight-untrusted-repo-quarantine/) · [Persian Episode #4](https://sinaestavi.com/fa/podcast/pre-flight-untrusted-repo-quarantine/)
+
+*by Sina Estavi · [sinaestavi.com](https://sinaestavi.com/)*
