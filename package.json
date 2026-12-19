@@ -1,0 +1,66 @@
+{
+  "name": "cloneveil",
+  "version": "0.1.0",
+  "description": "Offline pre-flight quarantine scanner for untrusted repositories before opening them with AI coding agents, plus an RTL/Persian/emoji-safe invisible-Unicode diff engine.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Sina Estavi",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SinaEstavi/cloneveil.git"
+  },
+  "homepage": "https://github.com/SinaEstavi/cloneveil#readme",
+  "bugs": {
+    "url": "https://github.com/SinaEstavi/cloneveil/issues"
+  },
+  "keywords": [
+    "security",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "cursor",
+    "mcp",
+    "unicode",
+    "trojan-source",
+    "bidi",
+    "sarif"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "cloneveil": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./unicode": {
+      "types": "./dist/unicode/index.d.ts",
+      "import": "./dist/unicode/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "SKILL.md",
+    "agents.json",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc && node --input-type=module -e \"import { chmodSync } from 'node:fs'; chmodSync('dist/cli.js', 0o755);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "demo": "npm run build && node dist/cli.js demo",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
