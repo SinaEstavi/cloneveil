@@ -1,0 +1,30 @@
+{
+  "name": "cloneveil",
+  "version": "0.1.0",
+  "schemaVersion": "1.0.0",
+  "commands": {
+    "scan": "scan [dir] [--format text|json|sarif] [--fail-on high|medium|low] [--max-files N] [--max-file-bytes N]",
+    "text": "text <file|-> [--format text|json] [--fail-on high|medium|low]",
+    "diff": "diff <before> <after> [--format text|json] [--fail-on high|medium|low]",
+    "explain": "explain <RULE-ID>",
+    "demo": "demo [--format text|json]",
+    "help": "--help [--json]",
+    "version": "--version"
+  },
+  "defaults": {
+    "directory": ".",
+    "format": "text",
+    "failOn": "high",
+    "maxFiles": 5000,
+    "maxFileBytes": 1048576
+  },
+  "exitCodes": {
+    "0": "below threshold or informational command",
+    "1": "at or above threshold",
+    "2": "usage or input error"
+  },
+  "offline": true,
+  "readOnly": true,
+  "subprocesses": false,
+  "notice": "no findings ≠ safe"
+}
